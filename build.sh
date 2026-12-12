@@ -59,7 +59,7 @@ cp -r files openwrt/files
 cp config.seed openwrt/.config
 make -C openwrt defconfig
 # Fail loudly if a key package was silently dropped (e.g. missing feed)
-for pkg in luci openvpn-mbedtls kmod-tun kmod-wireguard wireguard-tools kmod-zram zram-swap kmod-usb-serial-cp210x kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-cdc-mbim usteer luci-app-usteer gotty kmod-usb-net-ipheth usbmuxd lm-sensors collectd collectd-mod-thermal luci-app-statistics collectd-mod-wireless wavemon luci-app-nlbwmon; do
+for pkg in luci openvpn-mbedtls kmod-tun kmod-wireguard wireguard-tools kmod-zram zram-swap kmod-usb-serial-cp210x kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-cdc-mbim usteer luci-app-usteer gotty kmod-usb-net-ipheth usbmuxd lm-sensors collectd collectd-mod-thermal luci-app-statistics collectd-mod-wireless wavemon luci-app-nlbwmon btop htop iperf3; do
   grep -q "^CONFIG_PACKAGE_${pkg}=y" openwrt/.config || {
     echo "ERROR: CONFIG_PACKAGE_${pkg} is not enabled after defconfig" >&2
     exit 1
