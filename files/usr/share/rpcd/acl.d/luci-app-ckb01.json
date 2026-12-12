@@ -8,7 +8,8 @@
         },
         "write": {
             "file": {
-                "/opt/apps/profiles/switch.sh *": [ "exec" ]
+                "/opt/apps/profiles/switch.sh *": [ "exec" ],
+                "/usr/sbin/ckb01-save": [ "exec" ]
             }
         }
     }
