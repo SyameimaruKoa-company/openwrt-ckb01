@@ -8,10 +8,7 @@
         },
         "write": {
             "file": {
-                "/opt/apps/profiles/switch.sh ap": [ "exec" ],
-                "/opt/apps/profiles/switch.sh router": [ "exec" ],
-                "/opt/apps/profiles/switch.sh router-nat": [ "exec" ],
-                "/opt/apps/profiles/switch.sh update": [ "exec" ]
+                "/opt/apps/profiles/switch.sh *": [ "exec" ]
             }
         }
     }
