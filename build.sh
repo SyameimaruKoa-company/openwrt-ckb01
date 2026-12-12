@@ -41,6 +41,8 @@ cp patches/0996-mhi-pci_generic-ckb01-no-runtime-pm.patch openwrt/target/linux/q
 git -C openwrt apply "$PWD/patches/0997-ckb01-dts-msi-gicv2m.patch"
 rm -rf openwrt/package/ckb01-heartbeat
 cp -r package/ckb01-heartbeat openwrt/package/
+rm -rf openwrt/package/gotty
+cp -r package/gotty openwrt/package/
 # libffi is not in the pinned tree nor in the current packages feed
 # (it moved from the feed into upstream base in between), but the
 # current feed's glib2 needs it. Vendored from the 24.10 feed (3.4.7).
