@@ -21,7 +21,7 @@ return view.extend({
     run: function(args, reload) {
         return fs.exec('/opt/apps/profiles/switch.sh', args).then(function(res) {
             if (res.code !== 0)
-                ui.addNotification(null, E('p', {}, res.stderr || res.stdout || _('Failed')), 'danger');
+                ui.addNotification(null, E('p', {}, res.stderr || res.stdout || '失敗しました'), 'danger');
             else if (reload)
                 location.reload();
             return res;
@@ -31,16 +31,16 @@ return view.extend({
     },
 
     handleSwitch: function(profile) {
-        if (!confirm(_('Switch to profile "%s" and reboot?').format(profile)))
+        if (!confirm('プロファイル「' + profile + '」に切り替えて再起動しますか？現在の設定は保存されます。'))
             return;
-        ui.showModal(_('Switching profile'), [
-            E('p', { 'class': 'spinning' }, _('Saving and rebooting into "%s"...').format(profile))
+        ui.showModal('プロファイル切り替え中', [
+            E('p', { 'class': 'spinning' }, 'プロファイル「' + profile + '」に切り替えて再起動しています…')
         ]);
         this.run([ 'switch', profile ], false);
     },
 
     handleDelete: function(profile) {
-        if (!confirm(_('Delete profile "%s"?').format(profile)))
+        if (!confirm('プロファイル「' + profile + '」を削除しますか？'))
             return;
         this.run([ 'delete', profile ], true);
     },
@@ -48,7 +48,7 @@ return view.extend({
     handleAdd: function() {
         var name = document.getElementById('ckb01-new-profile').value.trim();
         if (!/^[a-z0-9_-]+$/.test(name)) {
-            ui.addNotification(null, E('p', {}, _('Invalid profile name')), 'danger');
+            ui.addNotification(null, E('p', {}, 'プロファイル名は英小文字、数字、ハイフン、アンダースコアのみ使用できます'), 'danger');
             return;
         }
         this.run([ 'add', name ], true);
@@ -60,28 +60,40 @@ return view.extend({
             if (cb.checked)
                 checked.push(cb.value);
         });
-        this.run([ 'sync-set', checked.join(',') ], true);
+        this.run([ 'set-sync' ].concat(checked), true);
+    },
+
+    handlePersist: function() {
+        return fs.exec('/usr/sbin/ckb01-save', []).then(function(res) {
+            if (res.code !== 0)
+                ui.addNotification(null, E('p', {}, res.stderr || res.stdout || '永続化に失敗しました'), 'danger');
+            else
+                ui.addNotification(null, E('p', {}, '永続化しました'), 'info');
+            return res;
+        }).catch(function(e) {
+            ui.addNotification(null, E('p', {}, String(e)), 'danger');
+        });
     },
 
     render: function(data) {
         var self = this;
 
         var profileRows = data.profiles.map(function(profile) {
+            var isCurrent = (profile === data.current);
             return E('div', { 'class': 'cbi-value' }, [
                 E('label', { 'class': 'cbi-value-title' },
-                    profile + (profile === data.current ? ' (' + _('current') + ')' : '')),
+                    profile + (isCurrent ? '（現在）' : '')),
                 E('div', { 'class': 'cbi-value-field' }, [
                     E('button', {
-                        'class': 'btn cbi-button cbi-button-apply',
-                        'disabled': profile === data.current ? '' : null,
+                        'class': 'btn cbi-button-action',
+                        'disabled': isCurrent ? 'disabled' : null,
                         'click': ui.createHandlerFn(self, 'handleSwitch', profile)
-                    }, _('Switch and reboot')),
+                    }, '切り替えて再起動'),
                     ' ',
                     E('button', {
-                        'class': 'btn cbi-button cbi-button-negative',
-                        'disabled': profile === data.current ? '' : null,
+                        'class': 'btn cbi-button-negative',
                         'click': ui.createHandlerFn(self, 'handleDelete', profile)
-                    }, _('Delete'))
+                    }, '削除')
                 ])
             ]);
         });
@@ -94,44 +106,50 @@ return view.extend({
                         'type': 'checkbox',
                         'class': 'ckb01-sync-check',
                         'value': name,
-                        'checked': data.synced.indexOf(name) >= 0 ? '' : null
+                        'checked': data.synced.indexOf(name) >= 0 ? 'checked' : null
                     })
                 ])
             ]);
         });
 
-        return E('div', { 'class': 'cbi-map' }, [
-            E('h2', {}, _('CKB01 Profiles')),
-            E('div', { 'class': 'cbi-map-descr' },
-                _('Switching snapshots current settings, applies the target profile, saves, and reboots. Synced files are shared by all profiles; unchecked files are stored per profile.')),
-            E('div', { 'class': 'cbi-section' }, [
-                E('h3', {}, _('Profiles'))
-            ].concat(profileRows).concat([
-                E('div', { 'class': 'cbi-value' }, [
-                    E('label', { 'class': 'cbi-value-title' }, _('New profile')),
-                    E('div', { 'class': 'cbi-value-field' }, [
-                        E('input', { 'type': 'text', 'id': 'ckb01-new-profile', 'placeholder': 'travel' }),
-                        ' ',
-                        E('button', {
-                            'class': 'btn cbi-button cbi-button-add',
-                            'click': ui.createHandlerFn(self, 'handleAdd')
-                        }, _('Add from current settings'))
+        return E('div', {}, [
+            E('h2', {}, 'CKB01プロファイル'),
+            E('div', { 'class': 'cbi-section-descr' },
+                '切り替えると現在の設定を保存し、対象プロファイルを適用して再起動します。同期ファイルは全プロファイルで共有され、チェックされていないファイルはプロファイルごとに保存されます。'),
+            E('div', { 'class': 'cbi-section' },
+                profileRows.concat([
+                    E('div', { 'class': 'cbi-value' }, [
+                        E('label', { 'class': 'cbi-value-title' }, '新規プロファイル'),
+                        E('div', { 'class': 'cbi-value-field' }, [
+                            E('input', {
+                                'type': 'text',
+                                'id': 'ckb01-new-profile',
+                                'placeholder': '例： travel'
+                            }),
+                            ' ',
+                            E('button', {
+                                'class': 'btn cbi-button-action',
+                                'click': ui.createHandlerFn(self, 'handleAdd')
+                            }, '現在の設定から追加')
+                        ])
                     ])
-                ])
-            ])),
+                ])),
             E('div', { 'class': 'cbi-section' }, [
-                E('h3', {}, _('Synced files'))
-            ].concat(syncRows).concat([
-                E('div', { 'class': 'cbi-value' }, [
-                    E('label', { 'class': 'cbi-value-title' }, ''),
-                    E('div', { 'class': 'cbi-value-field' }, [
-                        E('button', {
-                            'class': 'btn cbi-button cbi-button-apply',
-                            'click': ui.createHandlerFn(self, 'handleSync')
-                        }, _('Save synced files'))
-                    ])
-                ])
-            ]))
+                E('h3', {}, '永続化'),
+                E('div', { 'class': 'cbi-section-descr' },
+                    '現在の設定を永続ストレージに保存し、再起動後も保持します。'),
+                E('button', {
+                    'class': 'btn cbi-button-action',
+                    'click': ui.createHandlerFn(self, 'handlePersist')
+                }, '永続化')
+            ]),
+            E('div', { 'class': 'cbi-section' },
+                [ E('h3', {}, '同期ファイル') ].concat(syncRows).concat([
+                    E('button', {
+                        'class': 'btn cbi-button-action',
+                        'click': ui.createHandlerFn(self, 'handleSync')
+                    }, '同期ファイルを保存')
+                ]))
         ]);
     },
 
