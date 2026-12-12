@@ -1,0 +1,18 @@
+{
+    "luci-app-ckb01": {
+        "description": "Grant access to CKB01 profile switching",
+        "read": {
+            "file": {
+                "/opt/apps/profiles/switch.sh status": [ "exec" ]
+            }
+        },
+        "write": {
+            "file": {
+                "/opt/apps/profiles/switch.sh ap": [ "exec" ],
+                "/opt/apps/profiles/switch.sh router": [ "exec" ],
+                "/opt/apps/profiles/switch.sh router-nat": [ "exec" ],
+                "/opt/apps/profiles/switch.sh update": [ "exec" ]
+            }
+        }
+    }
+}
